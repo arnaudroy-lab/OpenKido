@@ -168,8 +168,10 @@ export async function listRepos(token: string): Promise<GithubRepo[]> {
   const byId = new Map<number, GithubRepo>();
   const add = (r: Parameters<typeof mapGithubRepo>[0]) => byId.set(r.id, mapGithubRepo(r));
 
+  // Pas de `collaborator` : après un transfert GitHub, l'ancien compte reste souvent
+  // collaborateur et les dépôts réapparaissaient sous « Tous les dépôts ».
   const userRepos = await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
-    affiliation: "owner,collaborator,organization_member",
+    affiliation: "owner,organization_member",
     per_page: 100,
   });
   for (const r of userRepos) add(r);
