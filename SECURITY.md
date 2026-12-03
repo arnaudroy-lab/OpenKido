@@ -23,3 +23,7 @@ L'instance web (Docker / Dokploy) doit définir :
 - `ALLOWED_GITHUB_LOGINS` et/ou `ALLOWED_GITHUB_ORGS` — sans l'un des deux, n'importe quel compte GitHub peut se connecter.
 
 L'application desktop embarque actuellement les identifiants de l'application OAuth : ne distribuez pas ses installeurs hors de l'organisation.
+
+## Sessions multi-comptes GitHub
+
+OpenKido peut garder plusieurs comptes GitHub dans **un seul** cookie de session httpOnly (jetons OAuth `repo`). Le vol de ce cookie (XSS, malware, machine partagée) donne accès à **tous** les comptes connectés, pas seulement au compte actif. Sur une instance web partagée, limitez `ALLOWED_GITHUB_LOGINS` / `ALLOWED_GITHUB_ORGS` et déconnectez les comptes inutilisés.

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -29,13 +30,16 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
+  const pathname = (await headers()).get("x-pathname") ?? "";
+  const recovering = pathname.startsWith("/auth/recover");
 
   let repoCount: number | undefined;
   let domainCount: number | undefined;
   let selectedOrg: string | null = null;
   let staleRepos: { owner: string; name: string; branch: string }[] = [];
   let githubUnauthorized = false;
-  if (session?.accessToken) {
+  // Pendant la récupération on n'appelle plus GitHub : sinon redirect → /auth/recover en boucle.
+  if (session?.accessToken && !recovering) {
     try {
       const login = session.githubLogin;
       const [repos, domains, org] = await Promise.all([
@@ -55,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       githubUnauthorized = isGithubUnauthorized(error);
     }
   }
-  if (githubUnauthorized) redirect("/api/github-accounts/recover");
+  if (githubUnauthorized && !recovering) redirect("/auth/recover");
 
   return (
     <html lang="fr" className={`${geistSans.variable} ${geistMono.variable}`}>
@@ -63,7 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AuthSessionProvider>
           <TooltipProvider>
             <div className="flex flex-col md:flex-row min-h-screen">
-              {session?.user && (
+              {session?.user && !recovering && (
                 <Sidebar
                   user={session.user}
                   githubLogin={session.githubLogin}

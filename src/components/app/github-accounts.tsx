@@ -122,6 +122,7 @@ export function GithubAccounts({
       <p className="text-[11px] text-muted-foreground">
         Sur le web, connectez-vous d&apos;abord au bon compte sur github.com, puis ajoutez-le ici.
         L&apos;application de bureau affiche l&apos;écran de choix de compte.
+        Tous les comptes partagent le même cookie de session : retirez ceux dont vous n&apos;avez plus besoin.
       </p>
       {error && <p className="text-xs text-destructive">{error}</p>}
       <button
