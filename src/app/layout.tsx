@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { redirect } from "next/navigation";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { auth, signOut } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 import { isGithubUnauthorized, listRepos } from "@/lib/github";
 import { db } from "@/lib/db";
 import { getStaleRepos } from "@/lib/scan";
 import { filterReposByOrg, getSelectedOrg } from "@/lib/selected-org";
-import { revokeGithubSession } from "@/lib/logout";
 import { Sidebar } from "@/components/app/sidebar";
 import { AuthSessionProvider } from "@/components/app/session-provider";
 import { AutoScan } from "@/components/app/auto-scan";
@@ -34,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   let domainCount: number | undefined;
   let selectedOrg: string | null = null;
   let staleRepos: { owner: string; name: string; branch: string }[] = [];
+  let githubUnauthorized = false;
   if (session?.accessToken) {
     try {
       const login = session.githubLogin;
@@ -51,12 +52,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       );
     } catch (error) {
       console.error("[layout] GitHub/DB:", error);
-      if (isGithubUnauthorized(error)) {
-        await revokeGithubSession();
-        await signOut({ redirectTo: "/" });
-      }
+      githubUnauthorized = isGithubUnauthorized(error);
     }
   }
+  if (githubUnauthorized) redirect("/api/github-accounts/recover");
 
   return (
     <html lang="fr" className={`${geistSans.variable} ${geistMono.variable}`}>
@@ -68,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Sidebar
                   user={session.user}
                   githubLogin={session.githubLogin}
+                  accounts={session.accounts}
                   selectedOrg={selectedOrg}
                   repoCount={repoCount}
                   domainCount={domainCount}

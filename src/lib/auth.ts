@@ -2,6 +2,14 @@ import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import "@auth/core/jwt";
 import { getGithubLogin, listOrgs } from "@/lib/github";
+import {
+  accountsFromToken,
+  selectActive,
+  toProfiles,
+  upsertAccount,
+  type StoredGithubAccount,
+} from "@/lib/github-accounts-core";
+import { readStoredAccounts, stampActive } from "@/lib/github-session-store";
 
 function parseList(value: string | undefined): string[] {
   return (value ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
@@ -48,23 +56,51 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return false;
     },
     async jwt({ token, account, profile }) {
+      let accounts = accountsFromToken(token);
+
+      // Auth.js repart d'un jeton vide à chaque connexion : on relit le cookie
+      // pour ajouter le compte au lieu de remplacer ceux déjà enregistrés.
       if (account?.access_token) {
-        token.accessToken = account.access_token;
-      }
-      const login = (profile as { login?: string } | undefined)?.login;
-      if (login) token.githubLogin = login;
-      if (!token.githubLogin && typeof token.accessToken === "string") {
         try {
-          token.githubLogin = await getGithubLogin(token.accessToken);
-        } catch {}
+          const previous = await readStoredAccounts();
+          accounts = previous.reduce((list, item) => upsertAccount(list, item), accounts);
+        } catch (error) {
+          console.warn("[auth] comptes déjà connectés illisibles:", error);
+        }
+
+        let login = (profile as { login?: string } | undefined)?.login ?? null;
+        if (!login) {
+          try {
+            login = await getGithubLogin(account.access_token);
+          } catch {}
+        }
+        if (login) {
+          const next: StoredGithubAccount = {
+            login,
+            name: typeof token.name === "string" ? token.name : null,
+            image: typeof token.picture === "string" ? token.picture : null,
+            email: typeof token.email === "string" ? token.email : null,
+            accessToken: account.access_token,
+          };
+          return stampActive(token, upsertAccount(accounts, next), login);
+        }
       }
-      return token;
+
+      const active = selectActive(accounts, typeof token.githubLogin === "string" ? token.githubLogin : null);
+      if (!active) return token;
+      return stampActive(token, accounts, active.login);
     },
     async session({ session, token }) {
-      session.accessToken = token.accessToken as string;
-      if (typeof token.githubLogin === "string") {
-        session.githubLogin = token.githubLogin;
+      const accounts = accountsFromToken(token);
+      const active = selectActive(accounts, typeof token.githubLogin === "string" ? token.githubLogin : null);
+      session.accessToken = active?.accessToken ?? (typeof token.accessToken === "string" ? token.accessToken : "");
+      if (active) {
+        session.githubLogin = active.login;
+        if (active.name) session.user.name = active.name;
+        if (active.email) session.user.email = active.email;
+        if (active.image) session.user.image = active.image;
       }
+      session.accounts = toProfiles(accounts);
       return session;
     },
   },
@@ -74,6 +110,7 @@ declare module "next-auth" {
   interface Session {
     accessToken: string;
     githubLogin?: string;
+    accounts?: { login: string; name: string | null; image: string | null }[];
   }
 }
 
@@ -81,5 +118,6 @@ declare module "@auth/core/jwt" {
   interface JWT {
     accessToken?: string;
     githubLogin?: string;
+    accounts?: StoredGithubAccount[];
   }
 }

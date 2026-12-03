@@ -97,6 +97,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 export function Sidebar({
   user,
   githubLogin,
+  accounts,
   selectedOrg,
   repoCount,
   domainCount,
@@ -104,6 +105,7 @@ export function Sidebar({
 }: {
   user?: { name?: string | null; image?: string | null; email?: string | null };
   githubLogin?: string | null;
+  accounts?: { login: string; name: string | null; image: string | null }[];
   selectedOrg?: string | null;
   repoCount?: number;
   domainCount?: number;
@@ -192,10 +194,18 @@ export function Sidebar({
                 <p className="truncate text-[12px] font-medium" style={{ color: "var(--sidebar-text-strong)" }}>{user.name}</p>
                 <p className="truncate text-[11px]" style={{ color: "var(--sidebar-text)" }}>
                   {githubLogin ? `@${githubLogin}` : user.email}
+                  {accounts && accounts.length > 1 && (
+                    <>
+                      {" · "}
+                      <Link href="/settings" className="underline">
+                        {accounts.length} comptes
+                      </Link>
+                    </>
+                  )}
                 </p>
               </div>
               <SignOutButton
-                title="Se déconnecter"
+                title={accounts && accounts.length > 1 ? "Se déconnecter de tous les comptes" : "Se déconnecter"}
                 className="hover:text-white transition-colors disabled:opacity-50"
                 style={{ color: "var(--sidebar-text)" }}
               >

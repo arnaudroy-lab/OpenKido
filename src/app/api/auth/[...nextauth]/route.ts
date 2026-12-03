@@ -21,6 +21,15 @@ export async function GET(request: NextRequest) {
   if (body && typeof body === "object" && "accessToken" in body) {
     delete (body as { accessToken?: unknown }).accessToken;
   }
+  if (body && typeof body === "object" && Array.isArray((body as { accounts?: unknown }).accounts)) {
+    (body as { accounts: { login?: unknown; name?: unknown; image?: unknown }[] }).accounts = (
+      body as { accounts: { login?: unknown; name?: unknown; image?: unknown }[] }
+    ).accounts.map((account) => ({
+      login: account.login,
+      name: account.name ?? null,
+      image: account.image ?? null,
+    }));
+  }
 
   const headers = new Headers(response.headers);
   headers.delete("content-length");

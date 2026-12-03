@@ -35,6 +35,11 @@ export function OrgSelector({
     setSelected(selectedOrg ?? null);
   }, [selectedOrg]);
 
+  // Les organisations affichées appartiennent au compte actif : on les oublie en changeant de compte.
+  useEffect(() => {
+    setOrgs([]);
+  }, [githubLogin]);
+
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
