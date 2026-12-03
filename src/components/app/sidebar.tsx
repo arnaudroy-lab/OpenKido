@@ -151,7 +151,7 @@ export function Sidebar({
       </div>
 
       {/* Org selector */}
-      <OrgSelector user={user} githubLogin={githubLogin} selectedOrg={selectedOrg} />
+      <OrgSelector user={user} githubLogin={githubLogin} accounts={accounts} selectedOrg={selectedOrg} />
 
       {/* Nav */}
       <nav className="md:flex-1 md:overflow-y-auto px-2 py-3 md:py-6 space-y-4 md:space-y-5">

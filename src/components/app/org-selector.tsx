@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconChevronDown, IconCheck, IconLoader2, IconStack2 } from "@tabler/icons-react";
+import { IconChevronDown, IconCheck, IconLoader2, IconPlus, IconStack2, IconUsers } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { PERSONAL_ORG } from "@/lib/org-constants";
 import { saveSelectedOrg } from "@/lib/save-selected-org";
+import { switchGithubAccount } from "@/lib/actions/github-accounts";
 
 interface Org {
   id: number;
@@ -14,22 +16,38 @@ interface Org {
   avatar_url: string;
 }
 
+interface AccountProfile {
+  login: string;
+  name: string | null;
+  image: string | null;
+}
+
 export function OrgSelector({
   user,
   githubLogin,
+  accounts,
   selectedOrg,
 }: {
   user?: { name?: string | null; image?: string | null };
   githubLogin?: string | null;
+  accounts?: AccountProfile[];
   selectedOrg?: string | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(false);
+  const [switching, setSwitching] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(selectedOrg ?? null);
   const [, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+  const accountList =
+    accounts && accounts.length > 0
+      ? accounts
+      : githubLogin
+        ? [{ login: githubLogin, name: user?.name ?? null, image: user?.image ?? null }]
+        : [];
+  const canSwitchAccounts = accountList.length > 1;
 
   useEffect(() => {
     setSelected(selectedOrg ?? null);
@@ -74,6 +92,21 @@ export function OrgSelector({
     });
   }
 
+  function handleSwitchAccount(login: string) {
+    if (login === githubLogin || switching) return;
+    setSwitching(login);
+    startTransition(async () => {
+      try {
+        const result = await switchGithubAccount(login);
+        if (!result.ok) return;
+        setOpen(false);
+        router.refresh();
+      } finally {
+        setSwitching(null);
+      }
+    });
+  }
+
   const personalLabel = githubLogin || user?.name || "Compte personnel";
   const selectedOrgData = orgs.find((o) => o.login === selected);
   const displayName =
@@ -81,6 +114,7 @@ export function OrgSelector({
       ? personalLabel
       : selectedOrgData?.login || selected || "Tous les dépôts";
   const displayInitial = (displayName[0] ?? "U").toUpperCase();
+  const activeAccount = accountList.find((account) => account.login === githubLogin);
 
   return (
     <div ref={ref} className="relative mx-2 my-3 md:my-6">
@@ -99,7 +133,14 @@ export function OrgSelector({
               {selected ? displayInitial : <IconStack2 size={11} />}
             </div>
           )}
-          <span className="truncate max-w-[110px]">{displayName}</span>
+          <div className="min-w-0 flex flex-col items-start">
+            <span className="truncate max-w-[120px] leading-tight">{displayName}</span>
+            {githubLogin && (
+              <span className="truncate max-w-[120px] text-[10px] leading-tight" style={{ color: "var(--sidebar-text)" }}>
+                @{githubLogin}
+              </span>
+            )}
+          </div>
         </div>
         <IconChevronDown
           size={13}
@@ -110,7 +151,7 @@ export function OrgSelector({
 
       {open && (
         <div
-          className="absolute left-0 right-0 top-full mt-1 z-50 rounded-lg border shadow-lg py-1 overflow-hidden"
+          className="absolute left-0 right-0 top-full mt-1 z-50 rounded-lg border shadow-lg py-1 overflow-hidden max-h-[min(70vh,420px)] overflow-y-auto"
           style={{ background: "var(--sidebar-bg)", borderColor: "var(--sidebar-border)" }}
         >
           <button
@@ -161,6 +202,73 @@ export function OrgSelector({
               </button>
             ))
           )}
+
+          {/* Changer de compte GitHub sans passer par Paramètres. */}
+          <div className="my-1 border-t" style={{ borderColor: "var(--sidebar-border)" }} />
+          <p
+            className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider"
+            style={{ color: "var(--sidebar-section)" }}
+          >
+            Compte GitHub
+          </p>
+          {canSwitchAccounts ? (
+            accountList.map((account) => {
+              const active = account.login === githubLogin;
+              const pending = switching === account.login;
+              return (
+                <button
+                  key={account.login}
+                  type="button"
+                  disabled={pending || switching !== null}
+                  onClick={() => handleSwitchAccount(account.login)}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-[13px] hover:bg-white/10 transition-colors disabled:opacity-60"
+                  style={{ color: "var(--sidebar-text-strong)" }}
+                >
+                  {account.image ? (
+                    <Image src={account.image} alt="" width={18} height={18} className="rounded-full shrink-0" />
+                  ) : (
+                    <div className="h-[18px] w-[18px] rounded-full bg-violet-700 flex items-center justify-center text-[10px] text-white font-bold shrink-0">
+                      {(account.name ?? account.login)[0]?.toUpperCase()}
+                    </div>
+                  )}
+                  <span className="flex-1 text-left truncate">@{account.login}</span>
+                  {pending ? (
+                    <IconLoader2 size={12} className="animate-spin shrink-0" style={{ color: "var(--sidebar-text)" }} />
+                  ) : active ? (
+                    <IconCheck size={12} className="text-violet-400 shrink-0" />
+                  ) : null}
+                </button>
+              );
+            })
+          ) : (
+            <div
+              className="flex w-full items-center gap-2 px-3 py-2 text-[13px]"
+              style={{ color: "var(--sidebar-text-strong)" }}
+            >
+              {activeAccount?.image || user?.image ? (
+                <Image
+                  src={(activeAccount?.image || user?.image)!}
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="rounded-full shrink-0"
+                />
+              ) : (
+                <IconUsers size={16} className="shrink-0" style={{ color: "var(--sidebar-text)" }} />
+              )}
+              <span className="flex-1 text-left truncate">@{githubLogin}</span>
+              <IconCheck size={12} className="text-violet-400 shrink-0" />
+            </div>
+          )}
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 px-3 py-2 text-[13px] hover:bg-white/10 transition-colors"
+            style={{ color: "var(--sidebar-text)" }}
+          >
+            <IconPlus size={16} className="shrink-0" />
+            <span className="flex-1 text-left truncate">Ajouter un compte…</span>
+          </Link>
         </div>
       )}
     </div>
