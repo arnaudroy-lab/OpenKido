@@ -84,13 +84,13 @@ export function RepoSwitcher({
         aria-haspopup="listbox"
         className="flex max-w-full items-center gap-2 rounded-md border border-border bg-white px-2.5 py-1.5 text-left hover:bg-muted/60 transition-colors"
       >
-        <IconBrandGithub size={18} className="text-muted-foreground shrink-0" />
-        <span className="min-w-0 truncate">
-          <span className="text-muted-foreground text-[13px]">{owner} / </span>
-          <span className="text-xl font-bold leading-none">{repoName}</span>
+        <IconBrandGithub size={16} className="text-muted-foreground shrink-0" />
+        <span className="min-w-0 truncate text-[14px] leading-tight">
+          <span className="text-muted-foreground">{owner} / </span>
+          <span className="font-semibold text-foreground">{repoName}</span>
         </span>
         <IconChevronDown
-          size={16}
+          size={14}
           className={cn("text-muted-foreground shrink-0 transition-transform", open && "rotate-180")}
         />
       </button>
