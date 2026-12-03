@@ -1,0 +1,14 @@
+---
+description: Monter la version OpenKido après une feature ou un correctif utilisateur
+alwaysApply: true
+---
+
+# Version semver
+
+Après une feature ou un correctif visible (pas un simple refactor/docs/chore interne), monter `version` dans `package.json` et le verrouillage racine de `package-lock.json` dans le même commit (ou un commit `chore: vX.Y.Z` juste après).
+
+- **patch** (`1.2.1` → `1.2.2`) : correctif
+- **minor** (`1.2.1` → `1.3.0`) : nouvelle capacité rétrocompatible
+- **major** : rupture volontaire
+
+Ne pas oublier : la version s’affiche dans la barre latérale et la page Paramètres.
