@@ -23,6 +23,9 @@ export const metadata: Metadata = {
   description: "SCA, CVE scanning, SBOM pour vos repos GitHub.",
 };
 
+// Liste GitHub + session : toujours recalculées (pas de shell statique périmé).
+export const dynamic = "force-dynamic";
+
 // Couleur de la barre d'état du navigateur / de l'app installée : celle de la barre mobile.
 export const viewport: Viewport = {
   themeColor: "#0d0c22",

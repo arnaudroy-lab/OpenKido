@@ -12,6 +12,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Sinon les réponses GitHub restent figées entre rechargements HMR (liste de dépôts obsolète).
+  experimental: {
+    serverComponentsHmrCache: false,
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "avatars.githubusercontent.com" },

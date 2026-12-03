@@ -14,6 +14,13 @@ const silentLog = { debug: () => {}, info: () => {}, warn: () => {}, error: () =
 const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
 const MAX_RETRIES = 3;
 
+/**
+ * Octokit passe par le `fetch` global : sans `no-store`, Next peut resservir une liste
+ * de dépôts périmée (surtout via le cache HMR en `next dev`) après transfert/suppression.
+ */
+const noStoreFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, cache: "no-store" });
+
 export function isGithubUnauthorized(error: unknown): boolean {
   const status = (error as { status?: number })?.status;
   return status === 401;
@@ -45,11 +52,11 @@ function withRetry(octokit: Octokit): Octokit {
 }
 
 export function getOctokit(token: string) {
-  return withRetry(new Octokit({ auth: token }));
+  return withRetry(new Octokit({ auth: token, request: { fetch: noStoreFetch } }));
 }
 
 export function getSilentOctokit(token: string) {
-  return withRetry(new Octokit({ auth: token, log: silentLog }));
+  return withRetry(new Octokit({ auth: token, log: silentLog, request: { fetch: noStoreFetch } }));
 }
 
 /**
