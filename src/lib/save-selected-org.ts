@@ -24,10 +24,14 @@ export async function saveSelectedOrg(org: string | null): Promise<void> {
   });
 
   const store = await cookies();
+  // Secure dès que l’URL d’auth est en HTTPS (prod web) ; en local / Electron HTTP on laisse false.
+  const authUrl = process.env.AUTH_URL || process.env.NEXTAUTH_URL || "";
+  const secure = authUrl.startsWith("https://") || process.env.NODE_ENV === "production";
   store.set(ORG_COOKIE, value, {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
     sameSite: "lax",
     httpOnly: true,
+    secure: process.env.OPENKIDO_DESKTOP === "1" ? false : secure,
   });
 }

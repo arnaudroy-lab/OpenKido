@@ -99,8 +99,15 @@ export function looksBinary(buf: Uint8Array): boolean {
 const MAX_LINE_LENGTH = 2000;
 
 function mask(rule: Rule, value: string, match: string): string {
-  if (rule.id === "private-key") return value;
-  if (rule.id === "db-connection") return match.replace(value, "••••").slice(0, 120);
+  // Jamais la PEM complète : seulement l’en-tête pour identifier le type de clé.
+  if (rule.id === "private-key") return `${value.slice(0, Math.min(value.length, 40))}••••`;
+  // Mot de passe masqué ; on tronque aussi l’hôte pour limiter la fuite d’infra.
+  if (rule.id === "db-connection") {
+    return match
+      .replace(value, "••••")
+      .replace(/@([^/\s'"`<>]+)/, "@••••")
+      .slice(0, 80);
+  }
   return `${value.slice(0, 4)}••••••••`;
 }
 

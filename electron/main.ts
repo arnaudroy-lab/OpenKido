@@ -4,7 +4,7 @@ import path from "path";
 import fs from "fs";
 import http from "http";
 import net from "net";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { pathToFileURL } from "url";
 
 const DEV = !app.isPackaged;
@@ -106,6 +106,26 @@ function getUserDataDb(): string {
   const dir = app.getPath("userData");
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, "openkido.db");
+}
+
+/**
+ * Secret de session propre à cette installation (jamais dans le DMG).
+ * Évite qu’un AUTH_SECRET extrait du bundle forge les cookies d’une autre machine
+ * ou de l’instance web si le même fichier .env.local avait été embarqué.
+ */
+function ensureDesktopAuthSecret(): string {
+  const secretPath = path.join(app.getPath("userData"), "auth-secret");
+  try {
+    if (fs.existsSync(secretPath)) {
+      const existing = fs.readFileSync(secretPath, "utf8").trim();
+      if (existing.length >= 32) return existing;
+    }
+  } catch (err) {
+    console.warn("[electron] lecture auth-secret:", err);
+  }
+  const secret = randomBytes(32).toString("base64url");
+  fs.writeFileSync(secretPath, secret, { mode: 0o600 });
+  return secret;
 }
 
 function loadEnvFile(file: string) {
@@ -237,11 +257,14 @@ async function startNextServer(): Promise<{ port: number; instance: string } | n
   loadEnvFile(path.join(base, ".env"));
   loadEnvFile(path.join(base, ".env.local"));
 
-  if (!process.env.AUTH_SECRET && !process.env.NEXTAUTH_SECRET) {
+  if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
     throw new Error(
-      "AUTH_SECRET manquant. Vérifiez que .env.local est bien inclus dans le build desktop."
+      "Identifiants OAuth GitHub manquants dans le bundle (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET)."
     );
   }
+
+  // AUTH_SECRET généré localement — on ignore toute valeur éventuellement présente dans le bundle.
+  const authSecret = ensureDesktopAuthSecret();
 
   if (!fs.existsSync(dbPath)) {
     const template = path.join(base, "prisma", "template.db");
@@ -262,6 +285,8 @@ async function startNextServer(): Promise<{ port: number; instance: string } | n
     DATABASE_URL: pathToFileURL(dbPath).href,
     AUTH_URL: appOrigin,
     NEXTAUTH_URL: appOrigin,
+    AUTH_SECRET: authSecret,
+    NEXTAUTH_SECRET: authSecret,
     AUTH_TRUST_HOST: "true",
     OPENKIDO_DESKTOP: "1",
     OPENKIDO_INSTANCE: instance,

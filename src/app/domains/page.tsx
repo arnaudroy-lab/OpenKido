@@ -9,6 +9,8 @@ export default async function DomainsPage() {
   const session = await auth();
   if (!session?.user) redirect("/");
 
-  const domains = await listDomains();
+  const login = session.githubLogin;
+  if (!login) redirect("/");
+  const domains = await listDomains(login);
   return <DomainsClient domains={domains} />;
 }

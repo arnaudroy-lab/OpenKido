@@ -63,7 +63,7 @@ async function buildFeed(githubLogin: string, repos: { owner: string; name: stri
     db.repoAudit.findMany({ where, select: { owner: true, repo: true, alerts: true, csState: true, dbState: true, ssState: true } }),
     db.repoPosture.findMany({ where, select: { owner: true, repo: true, results: true } }),
     db.repoSecrets.findMany({ where, select: { owner: true, repo: true, findings: true } }),
-    db.domain.findMany(),
+    db.domain.findMany({ where: { githubLogin } }),
     loadIssueStates(githubLogin),
     loadHistory(githubLogin),
   ]);

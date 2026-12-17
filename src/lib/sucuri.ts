@@ -44,9 +44,12 @@ export async function fetchSitecheck(hostname: string): Promise<SitecheckResult>
 }
 
 /** Analyse puis enregistre ; un échec ne remplace jamais le dernier résultat. */
-export async function analyzeAndStoreSitecheck(hostname: string): Promise<SitecheckResult> {
+export async function analyzeAndStoreSitecheck(hostname: string, githubLogin: string): Promise<SitecheckResult> {
   const result = await fetchSitecheck(hostname);
-  await db.domain.update({ where: { domain: hostname }, data: { sucuri: JSON.stringify(result), sucuriAt: new Date() } });
+  await db.domain.update({
+    where: { githubLogin_domain: { githubLogin, domain: hostname } },
+    data: { sucuri: JSON.stringify(result), sucuriAt: new Date() },
+  });
   return result;
 }
 

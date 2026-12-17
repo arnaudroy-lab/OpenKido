@@ -134,7 +134,9 @@ model RepoPosture {
 
 model Domain {
   id          Int       @id @default(autoincrement())
-  domain      String    @unique
+  // Isolation multi-utilisateurs web : un même FQDN peut être suivi par plusieurs comptes.
+  githubLogin String    @default("")
+  domain      String
   addedAt     DateTime  @default(now())
   checkedAt   DateTime?
 
@@ -159,6 +161,9 @@ model Domain {
   // Analyse Sucuri SiteCheck (lancée à la demande) : JSON normalisé (SitecheckResult) et date.
   sucuri      String?
   sucuriAt    DateTime?
+
+  @@unique([githubLogin, domain])
+  @@index([githubLogin])
 }
 
 model UserPref {

@@ -74,7 +74,8 @@ function checkSsl(target: ResolvedTarget): Promise<SslInfo> {
 }
 
 /** Vérifie un domaine (SSL, redirection HTTPS, en-têtes de sécurité) et enregistre le résultat. */
-export async function checkDomain(domain: string): Promise<DomainCheckResult> {
+export async function checkDomain(domain: string, githubLogin: string): Promise<DomainCheckResult> {
+  if (!githubLogin) throw new Error("Compte GitHub requis");
   const hostname = normalizeHostname(domain);
 
   let target: ResolvedTarget | null = null;
@@ -133,14 +134,20 @@ export async function checkDomain(domain: string): Promise<DomainCheckResult> {
 
   const { domain: _d, ...rest } = result;
   await db.domain.upsert({
-    where: { domain: hostname },
-    create: { domain: hostname, ...rest },
+    where: { githubLogin_domain: { githubLogin, domain: hostname } },
+    create: { githubLogin, domain: hostname, ...rest },
     update: { ...rest },
   });
 
   return result;
 }
 
-export async function listDomains() {
-  return db.domain.findMany({ orderBy: { addedAt: "desc" } });
+export async function listDomains(githubLogin: string) {
+  if (!githubLogin) return [];
+  return db.domain.findMany({ where: { githubLogin }, orderBy: { addedAt: "desc" } });
+}
+
+export async function countDomains(githubLogin: string): Promise<number> {
+  if (!githubLogin) return 0;
+  return db.domain.count({ where: { githubLogin } });
 }

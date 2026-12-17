@@ -6,8 +6,8 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { auth } from "@/lib/auth";
 import { isGithubUnauthorized, listRepos } from "@/lib/github";
-import { db } from "@/lib/db";
 import { getStaleRepos } from "@/lib/scan";
+import { countDomains } from "@/lib/domain-check";
 import { filterReposByOrg, getSelectedOrg } from "@/lib/selected-org";
 import { Sidebar } from "@/components/app/sidebar";
 import { AuthSessionProvider } from "@/components/app/session-provider";
@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       const login = session.githubLogin;
       const [repos, domains, org] = await Promise.all([
         listRepos(session.accessToken),
-        db.domain.count(),
+        login ? countDomains(login) : Promise.resolve(0),
         getSelectedOrg(),
       ]);
       selectedOrg = org;

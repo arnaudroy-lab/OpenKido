@@ -9,13 +9,17 @@ async function clearAllLocalData(): Promise<void> {
     db.repoQuality.deleteMany(),
     db.scanHistory.deleteMany(),
     db.repoAudit.deleteMany(),
+    db.repoPosture.deleteMany(),
+    db.repoSecrets.deleteMany(),
     db.domain.deleteMany(),
+    db.issueState.deleteMany(),
+    db.issueHistory.deleteMany(),
   ]);
 }
 
 /**
- * Préférences du compte retiré. Sur le bureau, les scans sont partagés entre les comptes
- * locaux : on ne vide la base que lorsque plus aucun compte ne reste.
+ * Préférences et données liées au compte retiré. Sur le bureau, les scans sont partagés
+ * entre les comptes locaux : on ne vide toute la base que lorsque plus aucun compte ne reste.
  */
 export async function clearAccountLocalData(logins: string[], wipeAll: boolean): Promise<void> {
   if (process.env.OPENKIDO_DESKTOP === "1") {
@@ -23,5 +27,10 @@ export async function clearAccountLocalData(logins: string[], wipeAll: boolean):
     return;
   }
   if (logins.length === 0) return;
-  await db.userPref.deleteMany({ where: { githubLogin: { in: logins } } });
+  await Promise.all([
+    db.userPref.deleteMany({ where: { githubLogin: { in: logins } } }),
+    db.issueState.deleteMany({ where: { githubLogin: { in: logins } } }),
+    db.issueHistory.deleteMany({ where: { githubLogin: { in: logins } } }),
+    db.domain.deleteMany({ where: { githubLogin: { in: logins } } }),
+  ]);
 }

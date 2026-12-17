@@ -322,16 +322,16 @@ const domains = [
     recommendations: [{ id: "no_redirect_to_https", area: "tls", level: "major", title: "Pas de redirection automatique vers HTTPS" }, { id: "leaked_php_version", area: "headers", level: "minor", title: "Version de PHP divulguée dans les en-têtes HTTP (désactiver expose_php)" }, { id: "needs_waf", area: "security", level: "minor", title: "Aucun pare-feu applicatif (WAF) détecté" }],
   }) },
 ];
+// ─── États d'alertes (ignorée, reportée, assignée) ────────────────────────────
+const LOGIN = "alex-martin";
+
 for (const d of domains) {
   await insert("Domain", {
-    domain: d.domain, addedAt: ago(40), checkedAt: ago(0.1), httpStatus: 200, httpsRedirect: d.redirect, ipAddress: d.ip, sslValid: true,
+    githubLogin: LOGIN, domain: d.domain, addedAt: ago(40), checkedAt: ago(0.1), httpStatus: 200, httpsRedirect: d.redirect, ipAddress: d.ip, sslValid: true,
     sslExpiry: inDays(d.days), sslIssuer: "Let's Encrypt", sslDaysLeft: d.days, hasHsts: !!d.h[0], hasCsp: !!d.h[1], hasXFrame: !!d.h[2], hasXContent: !!d.h[3], hasRp: !!d.h[4],
     sucuri: d.sucuri, sucuriAt: d.sucuri ? ago(1) : null,
   });
 }
-
-// ─── États d'alertes (ignorée, reportée, assignée) ────────────────────────────
-const LOGIN = "alex-martin";
 await insert("IssueState", { githubLogin: LOGIN, key: "dep|acme-corp/web-store|npm:minimist@1.2.5", status: "ignored", reason: "not-used", note: "Dépendance transitive d'un outil de build, jamais exécutée en production", updatedAt: ago(3), createdAt: ago(3) });
 await insert("IssueState", { githubLogin: LOGIN, key: "dep|acme-corp/mobile-app|npm:node-fetch@2.6.0", status: "snoozed", reason: "", note: "Migration vers fetch natif prévue au prochain sprint", until: inDays(21), updatedAt: ago(1), createdAt: ago(1) });
 await insert("IssueState", { githubLogin: LOGIN, key: "dep|acme-corp/web-store|npm:lodash@4.17.15", status: "open", reason: "", note: "", assignee: "alex-martin", updatedAt: ago(1), createdAt: ago(1) });

@@ -93,13 +93,29 @@ exports.default = async function afterPack(context) {
   fs.cpSync(path.join(root, ".next", "static"), path.join(dest, ".next", "static"), { recursive: true });
   fs.cpSync(path.join(root, "public"), path.join(dest, "public"), { recursive: true });
 
-  // Next.js standalone only carries .env — the auth secrets live in
-  // .env.local, which must ship with the desktop app for login to work.
+  // Ne jamais embarquer AUTH_SECRET / secrets divers du .env.local développeur.
+  // Seuls l’ID et le secret OAuth GitHub (requis par Auth.js) partent dans le bundle ;
+  // AUTH_SECRET est généré par machine au premier lancement (electron/main.ts).
   const envLocal = path.join(root, ".env.local");
   if (!fs.existsSync(envLocal)) {
     throw new Error(".env.local manquant — requis pour l'auth GitHub de l'app desktop");
   }
-  fs.cpSync(envLocal, path.join(dest, ".env.local"));
+  const envRaw = fs.readFileSync(envLocal, "utf8");
+  const pick = (key) => {
+    const m = envRaw.match(new RegExp(`^${key}=(.*)$`, "m"));
+    if (!m) return null;
+    return m[1].trim().replace(/^["']|["']$/g, "");
+  };
+  const clientId = pick("GITHUB_CLIENT_ID");
+  const clientSecret = pick("GITHUB_CLIENT_SECRET");
+  if (!clientId || !clientSecret) {
+    throw new Error(".env.local doit définir GITHUB_CLIENT_ID et GITHUB_CLIENT_SECRET");
+  }
+  fs.writeFileSync(
+    path.join(dest, ".env.local"),
+    `GITHUB_CLIENT_ID=${clientId}\nGITHUB_CLIENT_SECRET=${clientSecret}\n`,
+    { mode: 0o600 }
+  );
 
   // Pre-migrated template DB (created by electron:template-db script)
   const prismaDest = path.join(dest, "prisma");

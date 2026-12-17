@@ -42,6 +42,13 @@ describe("scanText", () => {
     expect(f.fingerprint).toMatch(/^[0-9a-f]{12}$/);
     expect(f.line).toBe(1);
   });
+  it("masque les clés privées (pas de PEM complète en aperçu)", () => {
+    const header = "-----BEGIN RSA PRIVATE KEY-----";
+    const [f] = scanText("k.pem", header);
+    expect(f.ruleId).toBe("private-key");
+    expect(f.preview).toContain("••••");
+    expect(f.preview).not.toBe(header);
+  });
   it("empreinte stable, indépendante de la ligne", () => {
     const a = scanText("a.ts", "AKIAQWERTYUIOPASDFGH")[0].fingerprint;
     const b = scanText("a.ts", "\n\n// x\nAKIAQWERTYUIOPASDFGH")[0].fingerprint;

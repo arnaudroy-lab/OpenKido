@@ -16,14 +16,24 @@ function toError(error: unknown): DomainActionResult {
   return { ok: false, error: "Vérification impossible" };
 }
 
+async function requireDomainOwner(): Promise<{ login: string }> {
+  const session = await requireSession();
+  if (!session.githubLogin) throw new Error("Compte GitHub introuvable");
+  return { login: session.githubLogin };
+}
+
 export async function addDomain(domain: string): Promise<DomainActionResult> {
-  await requireSession();
   try {
+    const { login } = await requireDomainOwner();
     // Validation et résolution AVANT toute écriture : un domaine refusé ne laisse aucune trace.
     const hostname = normalizeHostname(domain);
     await resolvePublicTarget(hostname);
-    await db.domain.upsert({ where: { domain: hostname }, create: { domain: hostname }, update: {} });
-    await checkDomain(hostname);
+    await db.domain.upsert({
+      where: { githubLogin_domain: { githubLogin: login, domain: hostname } },
+      create: { githubLogin: login, domain: hostname },
+      update: {},
+    });
+    await checkDomain(hostname, login);
     return { ok: true };
   } catch (error) {
     return toError(error);
@@ -31,9 +41,15 @@ export async function addDomain(domain: string): Promise<DomainActionResult> {
 }
 
 export async function recheckDomain(domain: string): Promise<DomainActionResult> {
-  await requireSession();
   try {
-    await checkDomain(normalizeHostname(domain));
+    const { login } = await requireDomainOwner();
+    const hostname = normalizeHostname(domain);
+    const known = await db.domain.findUnique({
+      where: { githubLogin_domain: { githubLogin: login, domain: hostname } },
+      select: { id: true },
+    });
+    if (!known) return { ok: false, error: "Domaine inconnu : ajoutez-le d'abord" };
+    await checkDomain(hostname, login);
     return { ok: true };
   } catch (error) {
     return toError(error);
@@ -42,13 +58,16 @@ export async function recheckDomain(domain: string): Promise<DomainActionResult>
 
 /** Analyse approfondie par Sucuri SiteCheck (service tiers) — lancée à la demande uniquement. */
 export async function analyzeDomainSucuri(domain: string): Promise<DomainActionResult> {
-  await requireSession();
   try {
+    const { login } = await requireDomainOwner();
     const hostname = normalizeHostname(domain);
     await resolvePublicTarget(hostname);
-    const known = await db.domain.findUnique({ where: { domain: hostname }, select: { id: true } });
+    const known = await db.domain.findUnique({
+      where: { githubLogin_domain: { githubLogin: login, domain: hostname } },
+      select: { id: true },
+    });
     if (!known) return { ok: false, error: "Domaine inconnu : ajoutez-le d'abord" };
-    await analyzeAndStoreSitecheck(hostname);
+    await analyzeAndStoreSitecheck(hostname, login);
     return { ok: true };
   } catch (error) {
     if (error instanceof SitecheckError) return { ok: false, error: error.message };
@@ -57,9 +76,11 @@ export async function analyzeDomainSucuri(domain: string): Promise<DomainActionR
 }
 
 export async function deleteDomain(domain: string): Promise<DomainActionResult> {
-  await requireSession();
   try {
-    await db.domain.delete({ where: { domain: normalizeHostname(domain) } }).catch(() => {});
+    const { login } = await requireDomainOwner();
+    await db.domain
+      .delete({ where: { githubLogin_domain: { githubLogin: login, domain: normalizeHostname(domain) } } })
+      .catch(() => {});
     return { ok: true };
   } catch (error) {
     return toError(error);
