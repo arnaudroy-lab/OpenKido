@@ -7,7 +7,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { auth } from "@/lib/auth";
 import { isGithubUnauthorized, listRepos } from "@/lib/github";
 import { getStaleRepos } from "@/lib/scan";
-import { countDomains } from "@/lib/domain-check";
 import { filterReposByOrg, getSelectedOrg } from "@/lib/selected-org";
 import { Sidebar } from "@/components/app/sidebar";
 import { AuthSessionProvider } from "@/components/app/session-provider";
@@ -37,7 +36,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const recovering = pathname.startsWith("/auth/recover");
 
   let repoCount: number | undefined;
-  let domainCount: number | undefined;
   let selectedOrg: string | null = null;
   let staleRepos: { owner: string; name: string; branch: string }[] = [];
   let githubUnauthorized = false;
@@ -45,15 +43,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (session?.accessToken && !recovering) {
     try {
       const login = session.githubLogin;
-      const [repos, domains, org] = await Promise.all([
+      const [repos, org] = await Promise.all([
         listRepos(session.accessToken),
-        login ? countDomains(login) : Promise.resolve(0),
         getSelectedOrg(),
       ]);
       selectedOrg = org;
       const visible = login ? filterReposByOrg(repos, org, login) : repos;
       repoCount = visible.length;
-      domainCount = domains;
       staleRepos = await getStaleRepos(
         visible.map((r) => ({ owner: r.owner, name: r.name, branch: r.default_branch }))
       );
@@ -77,7 +73,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   accounts={session.accounts}
                   selectedOrg={selectedOrg}
                   repoCount={repoCount}
-                  domainCount={domainCount}
                   version={pkg.version}
                 />
               )}

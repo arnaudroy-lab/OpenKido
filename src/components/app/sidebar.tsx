@@ -8,8 +8,6 @@ import {
   IconBrandGithub,
   IconFileCertificate,
   IconSettings,
-  IconWorld,
-  IconSword,
   IconBug,
   IconShieldLock,
   IconCode,
@@ -40,15 +38,9 @@ interface NavSection {
 const navSections: NavSection[] = [
   {
     items: [
+      { href: "/repos", label: "Repositories", icon: IconBrandGithub },
       { href: "/issues", label: "Issues", icon: IconListCheck },
       { href: "/report", label: "Rapport", icon: IconFileText },
-    ],
-  },
-  {
-    label: "Assets",
-    items: [
-      { href: "/repos",   label: "Repositories", icon: IconBrandGithub },
-      { href: "/domains", label: "Domaines",       icon: IconWorld },
     ],
   },
   {
@@ -100,7 +92,6 @@ export function Sidebar({
   accounts,
   selectedOrg,
   repoCount,
-  domainCount,
   version,
 }: {
   user?: { name?: string | null; image?: string | null; email?: string | null };
@@ -108,7 +99,6 @@ export function Sidebar({
   accounts?: { login: string; name: string | null; image: string | null }[];
   selectedOrg?: string | null;
   repoCount?: number;
-  domainCount?: number;
   version?: string;
 }) {
   const pathname = usePathname();
@@ -117,7 +107,6 @@ export function Sidebar({
     ...section,
     items: section.items.map((item) => {
       if (item.href === "/repos" && repoCount !== undefined) return { ...item, count: repoCount };
-      if (item.href === "/domains" && domainCount !== undefined) return { ...item, count: domainCount };
       return item;
     }),
   }));
